@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Godavari Tent Works — Billing</title>
+<!-- jsPDF + html2canvas for direct PDF download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+:root{--bg:#f0efe9;--surface:#fff;--border:#ddd;--accent:#1a5c3a;--accent-dim:#2a7a50;--text:#1a1a1a;--muted:#666}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── SELECTOR ── */
+#selector-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px}
+.sel-brand{font-size:11px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;text-align:center}
+.sel-title{font-size:32px;font-weight:700;text-align:center;margin-bottom:6px}
+.sel-sub{color:var(--muted);font-size:15px;text-align:center;margin-bottom:48px}
+.sel-cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.sel-card{background:#fff;border:2px solid var(--border);border-radius:16px;padding:36px 40px;cursor:pointer;transition:all .2s;text-align:center;min-width:220px}
+.sel-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 32px rgba(26,92,58,.12)}
+.sel-card .icon{font-size:42px;margin-bottom:14px}
+.sel-card h2{font-size:20px;font-weight:700;margin-bottom:6px}
+.sel-card p{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* ── SHARED FORM ── */
+.form-wrap{max-width:880px;margin:0 auto;padding:40px 24px 80px;display:none}
+.page-header{border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:32px;display:flex;align-items:center;gap:16px}
+.back-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;transition:all .2s;white-space:nowrap}
+.back-btn:hover{border-color:var(--accent);color:var(--accent)}
+.ph-brand{font-size:11px;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:4px}
+.ph-title{font-size:24px;font-weight:700}
+.section{margin-bottom:28px}
+.sec-title{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:11px;color:var(--muted);letter-spacing:.5px;margin-bottom:5px}
+input,textarea{width:100%;background:#fff;border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:9px 12px;border-radius:6px;outline:none;transition:border-color .2s}
+input:focus,textarea:focus{border-color:var(--accent-dim)}
+textarea{resize:vertical;min-height:60px}
+.fgt{width:100%;border-collapse:collapse}
+.fgt th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:8px 6px;text-align:left;border-bottom:1px solid var(--border)}
+.fgt td{padding:4px 3px}
+.fgt input{padding:7px 8px;font-size:15px}
+.amt-cell{background:#f0f7f3;border:1px solid var(--border);border-radius:6px;padding:7px 8px;font-size:13px;font-family:'DM Mono',monospace;color:var(--accent);display:block;width:100%;font-weight:600}
+.sn-cell{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);text-align:center;padding-top:10px;display:block}
+.btn-del{background:none;border:none;color:#bbb;cursor:pointer;font-size:16px;padding:6px;transition:color .2s}
+.btn-del:hover{color:#e05a5a}
+.add-row-btn{margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;background:none;border:1px dashed var(--border);padding:8px 14px;border-radius:6px;transition:all .2s;width:auto}
+.add-row-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sub-box{background:#f0f7f3;border:1px solid #c8e0d4;border-radius:8px;padding:14px}
+.sub-line{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13.5px}
+.sub-line.tot{border-top:1px solid #c8e0d4;margin-top:8px;padding-top:10px;font-weight:600;font-size:15px}
+.sub-line .val{font-family:'DM Mono',monospace;color:var(--accent);font-weight:600}
+.tax-row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.tax-row label{margin:0;white-space:nowrap;min-width:60px}
+.tax-row input{flex:1}
+.act-bar{display:flex;gap:12px;margin-top:32px}
+.btn-pri{background:var(--accent);color:#fff;border:none;padding:12px 28px;border-radius:8px;font-size:15px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .2s}
+.btn-pri:hover{background:var(--accent-dim)}
+.btn-pri:disabled{background:#aaa;cursor:not-allowed}
+.btn-sec{background:#fff;color:var(--text);border:1px solid var(--border);padding:12px 22px;border-radius:8px;font-size:15px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s}
+.btn-sec:hover{border-color:var(--accent);color:var(--accent)}
+.info-banner{background:#f0f7f3;border:1px solid #c8e0d4;border-radius:8px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:18px}
+.ii{display:flex;flex-direction:column;gap:2px}
+.il{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--accent);font-weight:600}
+.iv{color:var(--text);font-weight:500;font-size:13px}
+
+/* ── PREVIEW SHELL ── */
+#preview-page{display:none;background:#b0b0aa;min-height:100vh;padding:20px 16px}
+.prev-bar{max-width:900px;margin:0 auto 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.prev-bar-left{display:flex;align-items:center;gap:12px}
+.prev-bar span{font-size:11px;color:#555;letter-spacing:1px;text-transform:uppercase}
+.prev-acts{display:flex;gap:10px}
+.btn-back-p{background:#fff;border:1px solid #ccc;color:#333;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif}
+.btn-back-p:hover{border-color:#888}
+.btn-dl{background:var(--accent);color:#fff;border:none;padding:10px 22px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:700;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:8px}
+.btn-dl:hover{background:var(--accent-dim)}
+.btn-dl:disabled{background:#888;cursor:not-allowed}
+.dl-status{font-size:12px;color:#444;display:none}
+
+/* ════════════════════════════
+   TAX INVOICE — exact A4 portrait
+   A4 = 794px × 1123px at 96dpi
+════════════════════════════ */
+#doc-invoice{
+  width:794px;
+  height:1123px;
+  margin:0 auto;
+  background:#fff;
+  color:#111;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:11px;
+  border:2px solid #222;
+  display:none;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+}
+.i-hdr{text-align:center;padding:7px 12px 5px;border-bottom:2px solid #222;position:relative;flex-shrink:0}
+.i-hdr .i-gst{position:absolute;left:8px;top:8px;font-size:9px;font-weight:700}
+.i-hdr .i-rmob{position:absolute;right:8px;top:8px;font-size:9px;font-weight:700}
+.i-hdr .i-shree{font-size:9px;font-style:italic}
+.i-hdr h2{font-size:20px;font-weight:900;letter-spacing:1px;margin:2px 0 0;line-height:1.1}
+.i-hdr .i-city{font-size:12px;font-weight:700}
+.i-hdr .i-hmob{font-size:10px}
+.i-hdr .i-ttl{font-size:13px;font-weight:700;margin-top:2px;text-decoration:underline;letter-spacing:.5px}
+.i-meta{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #333;flex-shrink:0}
+.i-mc{padding:7px 12px;font-size:11.5px;border-right:1px solid #333}
+.i-mc:last-child{border-right:none}
+.i-det{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #333;flex-shrink:0}
+.i-bil{border-right:1px solid #333;padding:9px 12px}
+.i-trn{padding:9px 12px}
+.i-stl{font-weight:700;text-align:center;font-size:11px;padding:5px;background:#ececec;border-bottom:1px solid #333;margin:0 -12px 7px;letter-spacing:.5px}
+.i-f{margin-bottom:5px;font-size:11.5px;line-height:1.55}
+.i-gtl{text-align:center;font-weight:700;font-size:10.5px;padding:3px;background:#ececec;border-bottom:1px solid #333;border-top:1px solid #333;letter-spacing:.5px;flex-shrink:0}
+.i-gt{width:100%;border-collapse:collapse;table-layout:fixed;flex:1}
+.i-gt th{border:1px solid #333;padding:4px 5px;font-size:10px;text-align:center;background:#f5f5f5;font-weight:700;overflow:hidden}
+.i-gt td{border:1px solid #ccc;padding:0 5px;font-size:10px;height:14px;overflow:hidden;white-space:nowrap}
+.i-gt .tc{text-align:center}
+.i-gt .tr{text-align:right;font-family:'Courier New',monospace}
+.i-bot{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #333;flex-shrink:0}
+.i-bnk{border-right:1px solid #333;padding:9px 12px}
+.i-tax{padding:9px 12px}
+.i-btl{font-weight:700;text-align:center;font-size:11px;padding:5px;background:#ececec;border-bottom:1px solid #333;margin:0 -12px 7px;letter-spacing:.5px}
+.i-tr{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0;border-bottom:1px dotted #ccc}
+.i-tr.tot{font-weight:700;font-size:12px;border-bottom:none;padding-top:6px}
+.i-wrd{border-top:2px solid #333;padding:9px 12px;font-size:11.5px;flex-shrink:0;min-height:34px}
+.i-sig{border-top:1px solid #333;text-align:right;padding:24px 14px 9px;font-size:11px;font-weight:700;flex-shrink:0;margin-top:auto}
+
+/* ════════════════════════════
+   QUOTATION — exact A4 landscape
+   A4 landscape = 1123px × 794px at 96dpi
+════════════════════════════ */
+#doc-quotation{
+  width:1123px;
+  height:794px;
+  margin:0 auto;
+  background:#fff;
+  color:#111;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:9px;
+  border:2px solid #222;
+  display:none;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+}
+.q-hdr{display:grid;grid-template-columns:58px 1fr 128px;align-items:center;border-bottom:2px solid #222;padding:5px 8px;gap:6px;flex-shrink:0}
+.q-logo{width:50px;height:50px;border:2px solid #333;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#c00;font-family:serif}
+.q-co h2{font-size:15px;font-weight:900;letter-spacing:.3px;line-height:1.15}
+.q-co .q-tag{font-size:7.5px;font-style:italic;font-weight:700;margin-top:1px}
+.q-co .q-adr{font-size:7.5px;margin-top:1px}
+.q-co .q-cty{font-size:9px;font-weight:700;margin-top:1px}
+.q-rt{text-align:right}
+.q-ql{font-size:12px;font-weight:900;border:2px solid #333;padding:2px 8px;display:inline-block;margin-bottom:3px;letter-spacing:1px}
+.q-gl{font-size:7.5px;font-weight:700}
+.q-gv{font-size:9.5px;font-weight:700;letter-spacing:.5px}
+.q-ph{font-size:9px;margin-top:2px;font-weight:700}
+.q-irow{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid #333;flex-shrink:0}
+.q-ic{padding:3px 8px;font-size:8.5px;border-right:1px solid #333}
+.q-ic:last-child{border-right:none}
+.q-cust{display:grid;grid-template-columns:1fr 155px;border-bottom:1px solid #333;flex-shrink:0}
+.q-cl{padding:4px 8px;border-right:1px solid #333}
+.q-cr{padding:4px 8px}
+.q-f{font-size:8.5px;margin-bottom:2px;line-height:1.35;border-bottom:1px dotted #ccc;padding-bottom:1px}
+.q-bbox{border:1px solid #333;padding:3px 6px;margin-top:2px}
+.q-bb1{font-size:8px;font-weight:700;margin-bottom:1.5px}
+.q-bl{font-size:8.5px;border-bottom:1px dotted #ccc;padding-bottom:1px;margin-bottom:1.5px}
+.q-gt{width:100%;border-collapse:collapse;table-layout:fixed;flex:1}
+.q-gt th{border:1.5px solid #333;padding:2px 3px;font-size:8px;text-align:center;background:#ececec;font-weight:700;overflow:hidden}
+.q-gt td{border:1px solid #ccc;padding:0 3px;font-size:8px;height:13px;overflow:hidden;white-space:nowrap}
+.q-gt .tc{text-align:center}
+.q-gt .tr{text-align:right;font-family:'Courier New',monospace}
+.q-ftr{border-top:1px solid #333;display:grid;grid-template-columns:1fr 1fr 1fr;font-size:9px;flex-shrink:0}
+.q-fl{padding:6px 8px;border-right:1px solid #333}
+.q-fm{padding:6px 8px;border-right:1px solid #333;display:flex;flex-direction:column;justify-content:space-between}
+.q-fr{padding:6px 8px}
+.qrr{display:flex;justify-content:space-between;padding:2px 0;font-size:9.5px;border-bottom:1px dotted #ccc}
+.qrr.bold{font-weight:700;border-bottom:none}
+.q-tc{border:1px solid #333;padding:2px 5px;margin-top:3px}
+.tcl{font-size:7.5px;font-weight:700;margin-bottom:1px}
+.tct{font-size:7px}
+.q-sig{border-top:1px solid #333;display:grid;grid-template-columns:1fr 1fr 1fr;flex-shrink:0}
+.q-sc{padding:14px 7px 4px;text-align:center;border-right:1px solid #333;font-weight:700;font-size:8px}
+.q-sc:last-child{border-right:none}
+</style>
+</head>
+<body>
+
+<!-- ══════════ SELECTOR ══════════ -->
+<div id="selector-page">
+  <div class="sel-brand">Godavari Tent Works · Chirala</div>
+  <div class="sel-title">What would you like to create?</div>
+  <div class="sel-sub">Choose a document type to get started</div>
+  <div class="sel-cards">
+    <div class="sel-card" onclick="startDoc('invoice')">
+      <div class="icon">🧾</div>
+      <h2>Tax Invoice</h2>
+      <p>Issue a GST tax invoice for goods supplied to a customer</p>
+    </div>
+    <div class="sel-card" onclick="startDoc('quotation')">
+      <div class="icon">📋</div>
+      <h2>Quotation</h2>
+      <p>Send a price quotation to a customer before confirming the order</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ INVOICE FORM ══════════ -->
+<div class="form-wrap" id="inv-form">
+  <div class="page-header">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div><div class="ph-brand">Godavari Tent Works</div><div class="ph-title">Tax Invoice</div></div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Business Details (Fixed)</div>
+    <div class="info-banner">
+      <div class="ii"><span class="il">GST No</span><span class="iv">37APVPP7019J1Z3</span></div>
+      <div class="ii"><span class="il">Bank</span><span class="iv">State Bank of India</span></div>
+      <div class="ii"><span class="il">Account No</span><span class="iv">38216876197</span></div>
+      <div class="ii"><span class="il">IFSC</span><span class="iv">SBIN0010206</span></div>
+      <div class="ii"><span class="il">Branch</span><span class="iv">Chirala</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Invoice Info</div>
+    <div class="g2">
+      <div><label>Invoice No</label><input type="text" id="i-no" placeholder="e.g. GTW-0042"></div>
+      <div><label>Date</label><input type="date" id="i-date"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Billing &amp; Shipping Details</div>
+    <div class="g2">
+      <div><label>Receiver Name</label><input type="text" id="i-name"></div>
+      <div><label>Mobile</label><input type="text" id="i-mob"></div>
+      <div style="grid-column:1/-1"><label>Address</label><textarea id="i-addr"></textarea></div>
+      <div><label>GST No (Receiver)</label><input type="text" id="i-rgst" placeholder="Optional"></div>
+      <div><label>State Code</label><input type="text" id="i-stc" placeholder="e.g. 37"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Transport Details</div>
+    <div class="g2">
+      <div><label>Order No</label><input type="text" id="i-ord"></div>
+      <div><label>Transport</label><input type="text" id="i-trn"></div>
+      <div><label>L.R. No</label><input type="text" id="i-lr"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Goods Details</div>
+    <table class="fgt"><thead><tr>
+      <th style="width:30px">#</th><th>Description of Goods</th>
+      <th style="width:80px">HSN</th><th style="width:64px">Qty</th>
+      <th style="width:90px">Rate (Rs.)</th><th style="width:100px">Amount</th><th style="width:30px"></th>
+    </tr></thead><tbody id="i-goods"></tbody></table>
+    <button class="add-row-btn" onclick="addRow('i')">+ Add Row</button>
+  </div>
+  <div class="section">
+    <div class="sec-title">Tax Details</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="tax-row"><label>CGST %</label><input type="number" id="i-cgst" value="0" min="0" max="100" step="0.1" oninput="recalc('i')"></div>
+        <div class="tax-row"><label>SGST %</label><input type="number" id="i-sgst" value="0" min="0" max="100" step="0.1" oninput="recalc('i')"></div>
+        <div class="tax-row" style="margin:0"><label>IGST %</label><input type="number" id="i-igst" value="0" min="0" max="100" step="0.1" oninput="recalc('i')"></div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-line"><span>Sub-Total</span><span class="val" id="i-dsub">Rs.0.00</span></div>
+        <div class="sub-line"><span>CGST</span><span class="val" id="i-dcgst">Rs.0.00</span></div>
+        <div class="sub-line"><span>SGST</span><span class="val" id="i-dsgst">Rs.0.00</span></div>
+        <div class="sub-line"><span>IGST</span><span class="val" id="i-digst">Rs.0.00</span></div>
+        <div class="sub-line tot"><span>Total</span><span class="val" id="i-dtot">Rs.0.00</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="act-bar">
+    <button class="btn-pri" onclick="showPreview('invoice')">Preview Invoice</button>
+    <button class="btn-sec" onclick="clearForm('i')">Clear</button>
+  </div>
+</div>
+
+<!-- ══════════ QUOTATION FORM ══════════ -->
+<div class="form-wrap" id="quot-form">
+  <div class="page-header">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div><div class="ph-brand">Godavari Tent Works</div><div class="ph-title">Quotation</div></div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Business Details (Fixed)</div>
+    <div class="info-banner">
+      <div class="ii"><span class="il">GST No</span><span class="iv">37APVPP7019J1Z3</span></div>
+      <div class="ii"><span class="il">Bank</span><span class="iv">State Bank of India</span></div>
+      <div class="ii"><span class="il">Account No</span><span class="iv">38216876197</span></div>
+      <div class="ii"><span class="il">IFSC</span><span class="iv">SBIN0010206</span></div>
+      <div class="ii"><span class="il">Branch</span><span class="iv">Chirala</span></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Quotation Info</div>
+    <div class="g2">
+      <div><label>Quotation No</label><input type="text" id="q-no" placeholder="e.g. QT-0010"></div>
+      <div><label>Date</label><input type="date" id="q-date"></div>
+      <div><label>State</label><input type="text" id="q-state" value="Andhra Pradesh"></div>
+      <div><label>State Code</label><input type="text" id="q-stc" value="37"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Customer Details</div>
+    <div class="g2">
+      <div><label>Customer Name</label><input type="text" id="q-name"></div>
+      <div><label>Phone</label><input type="text" id="q-ph"></div>
+      <div style="grid-column:1/-1"><label>Address</label><textarea id="q-addr"></textarea></div>
+      <div><label>GSTIN/UIN</label><input type="text" id="q-gstin" placeholder="Optional"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">To Branch (Bank on Quotation)</div>
+    <div class="g2">
+      <div><label>Bank Name</label><input type="text" id="q-bk" placeholder="Enter bank name"></div>
+      <div><label>Branch</label><input type="text" id="q-bb" placeholder="Enter branch name"></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-title">Goods Details</div>
+    <table class="fgt"><thead><tr>
+      <th style="width:30px">#</th><th>Particulars</th>
+      <th style="width:80px">HSN</th><th style="width:70px">UOM</th><th style="width:64px">Qty</th>
+      <th style="width:90px">Rate</th><th style="width:100px">Amount</th><th style="width:30px"></th>
+    </tr></thead><tbody id="q-goods"></tbody></table>
+    <button class="add-row-btn" onclick="addRow('q')">+ Add Row</button>
+  </div>
+  <div class="section">
+    <div class="sec-title">Tax Details</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="tax-row"><label>CGST %</label><input type="number" id="q-cgst" value="0" min="0" max="100" step="0.1" oninput="recalc('q')"></div>
+        <div class="tax-row"><label>SGST %</label><input type="number" id="q-sgst" value="0" min="0" max="100" step="0.1" oninput="recalc('q')"></div>
+        <div class="tax-row" style="margin:0"><label>IGST %</label><input type="number" id="q-igst" value="0" min="0" max="100" step="0.1" oninput="recalc('q')"></div>
+      </div>
+      <div class="sub-box">
+        <div class="sub-line"><span>Sub-Total</span><span class="val" id="q-dsub">Rs.0.00</span></div>
+        <div class="sub-line"><span>CGST</span><span class="val" id="q-dcgst">Rs.0.00</span></div>
+        <div class="sub-line"><span>SGST</span><span class="val" id="q-dsgst">Rs.0.00</span></div>
+        <div class="sub-line"><span>IGST</span><span class="val" id="q-digst">Rs.0.00</span></div>
+        <div class="sub-line tot"><span>Total</span><span class="val" id="q-dtot">Rs.0.00</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="act-bar">
+    <button class="btn-pri" onclick="showPreview('quotation')">Preview Quotation</button>
+    <button class="btn-sec" onclick="clearForm('q')">Clear</button>
+  </div>
+</div>
+
+<!-- ══════════ PREVIEW PAGE ══════════ -->
+<div id="preview-page">
+  <div class="prev-bar">
+    <div class="prev-bar-left">
+      <button class="btn-back-p" onclick="backToForm()">← Edit</button>
+      <span id="prev-lbl">Preview</span>
+    </div>
+    <div class="prev-acts">
+      <span class="dl-status" id="dl-status">⏳ Generating PDF…</span>
+      <button class="btn-dl" id="btn-dl" onclick="downloadPDF()">⬇ Download PDF</button>
+    </div>
+  </div>
+
+  <!-- ── TAX INVOICE DOCUMENT ── -->
+  <div id="doc-invoice">
+    <div class="i-hdr">
+      <div class="i-gst">GST No: 37APVPP7019J1Z3</div>
+      <div class="i-shree">!! Shree Ganeshay Nemah!</div>
+      <div class="i-rmob">Mobile: 9295756242</div>
+      <h2>GODAVARI TENT WORKS</h2>
+      <div class="i-city">CHIRALA</div>
+      <div class="i-hmob">Mobile: 9295756242</div>
+      <div class="i-ttl">TAX INVOICE</div>
+    </div>
+    <div class="i-meta">
+      <div class="i-mc"><b>Invoice No :</b> <span id="pi-no"></span></div>
+      <div class="i-mc"><b>Date :</b> <span id="pi-date"></span></div>
+    </div>
+    <div class="i-det">
+      <div class="i-bil">
+        <div class="i-stl">BILLING &amp; SHIPPING DETAILS</div>
+        <div class="i-f"><b>Details of Receiver</b></div>
+        <div class="i-f"><b>Name :</b> <span id="pi-name"></span></div>
+        <div class="i-f"><b>Address :</b> <span id="pi-addr"></span></div>
+        <div class="i-f"><b>GST No :</b> <span id="pi-gst"></span> &nbsp; <b>State Code :</b> <span id="pi-stc"></span></div>
+        <div class="i-f"><b>Mobile :</b> <span id="pi-mob"></span></div>
+      </div>
+      <div class="i-trn">
+        <div class="i-stl">TRANSPORT DETAILS</div>
+        <div class="i-f"><b>Order No :</b> <span id="pi-ord"></span></div>
+        <div class="i-f"><b>Transport :</b> <span id="pi-trn"></span></div>
+        <div class="i-f"><b>L.R. No :</b> <span id="pi-lr"></span></div>
+      </div>
+    </div>
+    <div class="i-gtl">GOODS DETAILS TABLE</div>
+    <table class="i-gt">
+      <thead><tr>
+        <th style="width:28px">S.N</th>
+        <th>Description of Goods</th>
+        <th style="width:70px">HSN</th>
+        <th style="width:46px">Qty</th>
+        <th style="width:70px">Rate</th>
+        <th style="width:80px">Amount</th>
+      </tr></thead>
+      <tbody id="pi-goods"></tbody>
+    </table>
+    <div class="i-bot">
+      <div class="i-bnk">
+        <div class="i-btl">BANK &amp; TAX DETAILS</div>
+        <div class="i-f"><b>Bank Name :</b> STATE BANK OF INDIA</div>
+        <div class="i-f"><b>A/C No :</b> 38216876197</div>
+        <div class="i-f"><b>IFSC Code :</b> SBIN0010206</div>
+        <div class="i-f"><b>Branch :</b> CHIRALA</div>
+      </div>
+      <div class="i-tax">
+        <div class="i-tr"><span>Sub-Total (Excl. Tax) :</span><span id="pi-sub"></span></div>
+        <div class="i-tr"><span>CGST @ <span id="pi-cpct"></span>% :</span><span id="pi-cgst"></span></div>
+        <div class="i-tr"><span>SGST @ <span id="pi-spct"></span>% :</span><span id="pi-sgst"></span></div>
+        <div class="i-tr"><span>IGST @ <span id="pi-ipct"></span>% :</span><span id="pi-igst"></span></div>
+        <div class="i-tr tot"><b>Total Amount (Incl. Tax) :</b><b id="pi-tot"></b></div>
+      </div>
+    </div>
+    <div class="i-wrd"><b>TOTAL AMOUNT IN WORDS (Rs.) :</b> <span id="pi-wrd"></span></div>
+    <div class="i-sig">(Authorised Signatory)</div>
+  </div>
+
+  <!-- ── QUOTATION DOCUMENT ── -->
+  <div id="doc-quotation">
+    <div class="q-hdr">
+      <div class="q-logo">ॐ</div>
+      <div class="q-co">
+        <h2>GODAVARI TENT WORKS</h2>
+        <div class="q-tag">Manufacturers &amp; Suppliers of ALL TENT HOUSE MATERIALS</div>
+        <div class="q-adr">D.No.5-26, Behind Renukamma Temple, Navabpet,</div>
+        <div class="q-cty">CHIRALA - 523155, Prakasam Dt, A.P.</div>
+      </div>
+      <div class="q-rt">
+        <div class="q-ql">QUOTATION</div>
+        <div class="q-gl">GSTIN:</div>
+        <div class="q-gv">37APVPP7019J1Z3</div>
+        <div class="q-ph">📱 9295756242</div>
+      </div>
+    </div>
+    <div class="q-irow">
+      <div class="q-ic"><b>No :</b> <span id="pq-no"></span></div>
+      <div class="q-ic"><b>Date :</b> <span id="pq-date"></span></div>
+      <div class="q-ic"><b>State :</b> <span id="pq-state"></span> &nbsp; <b>State Code :</b> <span id="pq-stc"></span></div>
+    </div>
+    <div class="q-cust">
+      <div class="q-cl">
+        <div class="q-f"><b>Name :</b> <span id="pq-name"></span></div>
+        <div class="q-f"><b>Address :</b> <span id="pq-addr"></span></div>
+        <div class="q-f"><b>Phone :</b> <span id="pq-ph"></span></div>
+        <div class="q-f"><b>GSTIN/UIN :</b> <span id="pq-gstin"></span></div>
+      </div>
+      <div class="q-cr">
+        <div class="q-bbox">
+          <div class="q-bb1">To the Branch Manager,</div>
+          <div class="q-bl"><b>Bank Name :</b> <span id="pq-bk"></span></div>
+          <div class="q-bl"><b>Branch :</b> <span id="pq-bb"></span></div>
+        </div>
+      </div>
+    </div>
+    <table class="q-gt">
+      <thead>
+        <tr>
+          <th rowspan="2" style="width:20px">Sl.</th>
+          <th rowspan="2" style="min-width:180px">PARTICULARS</th>
+          <th rowspan="2" style="width:42px">HSN</th>
+          <th rowspan="2" style="width:28px">Qty</th>
+          <th rowspan="2" style="width:30px">UOM</th>
+          <th rowspan="2" style="width:48px">Rate</th>
+          <th rowspan="2" style="width:52px">Amount</th>
+          <th colspan="2">CGST</th>
+          <th colspan="2">SGST</th>
+          <th colspan="2">IGST</th>
+          <th rowspan="2" style="width:52px">TOTAL Rs.</th>
+        </tr>
+        <tr>
+          <th style="width:26px">Rate</th><th style="width:32px">Amt</th>
+          <th style="width:26px">Rate</th><th style="width:32px">Amt</th>
+          <th style="width:26px">Rate</th><th style="width:32px">Amt</th>
+        </tr>
+      </thead>
+      <tbody id="pq-goods"></tbody>
+      <tr>
+        <td colspan="6" style="text-align:right;font-weight:700;font-size:8px;padding:2px 4px;border:1px solid #ccc">TOTAL</td>
+        <td class="tr" style="border:1px solid #ccc;padding:2px 3px;font-weight:700" id="pq-scol"></td>
+        <td class="tc" style="border:1px solid #ccc;padding:2px 3px" id="pq-crrc"></td>
+        <td class="tr" style="border:1px solid #ccc;padding:2px 3px" id="pq-camc"></td>
+        <td class="tc" style="border:1px solid #ccc;padding:2px 3px" id="pq-srrc"></td>
+        <td class="tr" style="border:1px solid #ccc;padding:2px 3px" id="pq-samc"></td>
+        <td class="tc" style="border:1px solid #ccc;padding:2px 3px" id="pq-irrc"></td>
+        <td class="tr" style="border:1px solid #ccc;padding:2px 3px" id="pq-iamc"></td>
+        <td class="tr" style="border:1px solid #ccc;padding:2px 3px;font-weight:700" id="pq-tcol"></td>
+      </tr>
+    </table>
+    <div class="q-ftr">
+      <div class="q-fl">
+        <div style="font-weight:700;margin-bottom:3px;font-size:9.5px;text-decoration:underline">Bank Details</div>
+        <div style="font-size:9px;font-weight:700;margin-top:3px">Bank Name : Krishna Bhima Samruddhi Local Area Bank</div>
+        <div style="font-size:9px">Branch : Chirala</div>
+        <div style="font-size:9px">A/c No : 19250007181</div>
+        <div style="font-size:9px">IFSC : HDFC0CKBS01</div>
+        <div style="font-size:9px;font-weight:700;margin-top:5px">Bank Name : State Bank of India</div>
+        <div style="font-size:9px">Branch : Chirala</div>
+        <div style="font-size:9px">A/c No : 38216876197</div>
+        <div style="font-size:9px">IFSC : SBIN0010206</div>
+      </div>
+      <div class="q-fm">
+        <div>
+          <div style="font-weight:700;font-size:8px;margin-bottom:1px">Rupees in words</div>
+          <div id="pq-wrd" style="font-size:8px"></div>
+        </div>
+        <div class="q-tc">
+          <div class="tcl">Terms &amp; Conditions:</div>
+          <div class="tct">E. &amp; O.E. &nbsp; Subject to Chirala Jurisdiction</div>
+          <div class="tct">Goods once sold cannot be taken back</div>
+        </div>
+        <div style="margin-top:3px;font-size:8px;font-style:italic">For Godavari Tent Works</div>
+      </div>
+      <div class="q-fr">
+        <div class="qrr"><span>Total Amount Before Tax</span><span id="pq-sub"></span></div>
+        <div class="qrr"><span>Add CGST</span><span id="pq-cgst"></span></div>
+        <div class="qrr"><span>Add SGST</span><span id="pq-sgst"></span></div>
+        <div class="qrr"><span>Add IGST</span><span id="pq-igst"></span></div>
+        <div class="qrr"><span>Roundoff</span><span id="pq-rnd"></span></div>
+        <div class="qrr bold"><b>Total Amount After Tax</b><b id="pq-tot"></b></div>
+      </div>
+    </div>
+    <div class="q-sig">
+      <div class="q-sc">Purchaser's Signature</div>
+      <div class="q-sc">&nbsp;</div>
+      <div class="q-sc">Authorised Signatory</div>
+    </div>
+  </div>
+</div>
+
+<script>
+var curDoc='invoice', rcI=0, rcQ=0;
+
+/* ── NAV ── */
+function startDoc(t){
+  curDoc=t;
+  document.getElementById('selector-page').style.display='none';
+  if(t==='invoice'){
+    document.getElementById('inv-form').style.display='block';
+    if(rcI===0)initRows('i',5);
+  }else{
+    document.getElementById('quot-form').style.display='block';
+    if(rcQ===0)initRows('q',5);
+  }
+  window.scrollTo(0,0);
+}
+function goBack(){
+  document.getElementById('inv-form').style.display='none';
+  document.getElementById('quot-form').style.display='none';
+  document.getElementById('selector-page').style.display='flex';
+  window.scrollTo(0,0);
+}
+function backToForm(){
+  document.getElementById('preview-page').style.display='none';
+  document.getElementById('doc-invoice').style.display='none';
+  document.getElementById('doc-quotation').style.display='none';
+  if(curDoc==='invoice')document.getElementById('inv-form').style.display='block';
+  else document.getElementById('quot-form').style.display='block';
+  window.scrollTo(0,0);
+}
+
+/* ── ROWS ── */
+function initRows(p,n){for(var i=0;i<n;i++)addRow(p);}
+function addRow(p){
+  var isQ=(p==='q');
+  if(isQ)rcQ++;else rcI++;
+  var rc=isQ?rcQ:rcI;
+  var tbody=document.getElementById(p+'-goods');
+  var idx=tbody.children.length+1;
+  var tr=document.createElement('tr');
+  tr.id=p+'r'+rc;
+  var uom=isQ?'<td><input type="text" placeholder="Nos" style="width:100%"></td>':'';
+  tr.innerHTML='<td><span class="sn-cell">'+idx+'</span></td>'
+    +'<td><input type="text" placeholder="Description"></td>'
+    +'<td><input type="text" placeholder="HSN"></td>'
+    +uom
+    +'<td><input type="number" placeholder="0" min="0" oninput="recalc(\''+p+'\')"></td>'
+    +'<td><input type="number" placeholder="0.00" min="0" step="0.01" oninput="recalc(\''+p+'\')"></td>'
+    +'<td><span class="amt-cell" id="'+p+'a'+rc+'">0.00</span></td>'
+    +'<td><button class="btn-del" onclick="delRow(\''+p+'\',\''+p+'r'+rc+'\')">×</button></td>';
+  tbody.appendChild(tr);recalc(p);
+}
+function delRow(p,id){var e=document.getElementById(id);if(e)e.remove();reIdx(p);recalc(p);}
+function reIdx(p){var rs=document.querySelectorAll('#'+p+'-goods tr');for(var i=0;i<rs.length;i++){var s=rs[i].querySelector('.sn-cell');if(s)s.textContent=i+1;}}
+
+/* ── CALC ── */
+function recalc(p){
+  var sub=0,isQ=(p==='q');
+  var rs=document.querySelectorAll('#'+p+'-goods tr');
+  for(var i=0;i<rs.length;i++){
+    var inp=rs[i].querySelectorAll('input');
+    var qi=isQ?3:2,ri=isQ?4:3;
+    var q=parseFloat(inp[qi]?inp[qi].value:0)||0;
+    var r=parseFloat(inp[ri]?inp[ri].value:0)||0;
+    var a=q*r;sub+=a;
+    var el=rs[i].querySelector('[id^="'+p+'a"]');
+    if(el)el.textContent=a.toFixed(2);
+  }
+  var cp=pf(p+'-cgst'),sp=pf(p+'-sgst'),ip=pf(p+'-igst');
+  var ca=sub*cp/100,sa=sub*sp/100,ia=sub*ip/100,tot=sub+ca+sa+ia;
+  sv(p+'-dsub','Rs.'+sub.toFixed(2));sv(p+'-dcgst','Rs.'+ca.toFixed(2));
+  sv(p+'-dsgst','Rs.'+sa.toFixed(2));sv(p+'-digst','Rs.'+ia.toFixed(2));
+  sv(p+'-dtot','Rs.'+tot.toFixed(2));
+}
+
+/* ── HELPERS ── */
+function pf(id){var e=document.getElementById(id);return e?parseFloat(e.value)||0:0;}
+function gn(id){var e=document.getElementById(id);return e?parseFloat(e.textContent.replace('Rs.',''))||0:0;}
+function sv(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+function fv(id){var e=document.getElementById(id);return e?e.value:'';}
+function fd(d){return d?new Date(d).toLocaleDateString('en-IN'):'';}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ── NUMBER TO WORDS ── */
+function n2w(n){
+  if(n===0)return'Zero';
+  var o=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  var t=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function b2(n){if(n<20)return o[n];return t[Math.floor(n/10)]+(n%10?' '+o[n%10]:'');}
+  function b3(n){if(n<100)return b2(n);return o[Math.floor(n/100)]+' Hundred'+(n%100?' '+b2(n%100):'');}
+  var r='',x=n;
+  var c=Math.floor(x/1e7);x%=1e7;var l=Math.floor(x/1e5);x%=1e5;var th=Math.floor(x/1000);x%=1000;
+  if(c)r+=b3(c)+' Crore ';if(l)r+=b3(l)+' Lakh ';if(th)r+=b3(th)+' Thousand ';if(x)r+=b3(x);
+  return r.trim();
+}
+function t2w(t){var r=Math.floor(t),p=Math.round((t-r)*100);return n2w(r)+' Rupees'+(p?' and '+n2w(p)+' Paise':'')+' Only';}
+
+/* ── SHOW PREVIEW ── */
+function showPreview(type){
+  curDoc=type;
+  document.getElementById('inv-form').style.display='none';
+  document.getElementById('quot-form').style.display='none';
+  document.getElementById('doc-invoice').style.display='none';
+  document.getElementById('doc-quotation').style.display='none';
+  if(type==='invoice'){
+    buildInvoice();
+    document.getElementById('doc-invoice').style.display='flex';
+    document.getElementById('prev-lbl').textContent='Tax Invoice Preview (A4 Portrait)';
+  }else{
+    buildQuotation();
+    document.getElementById('doc-quotation').style.display='flex';
+    document.getElementById('prev-lbl').textContent='Quotation Preview (A4 Landscape)';
+  }
+  document.getElementById('preview-page').style.display='block';
+  window.scrollTo(0,0);
+}
+
+/* ── BUILD INVOICE ── */
+function buildInvoice(){
+  sv('pi-no',fv('i-no'));sv('pi-date',fd(fv('i-date')));
+  sv('pi-name',fv('i-name'));sv('pi-addr',fv('i-addr'));
+  sv('pi-gst',fv('i-rgst'));sv('pi-stc',fv('i-stc'));sv('pi-mob',fv('i-mob'));
+  sv('pi-ord',fv('i-ord'));sv('pi-trn',fv('i-trn'));sv('pi-lr',fv('i-lr'));
+  var pg=document.getElementById('pi-goods');pg.innerHTML='';
+  var rs=document.querySelectorAll('#i-goods tr');
+  var sno=0;
+  for(var i=0;i<rs.length;i++){
+    var inp=rs[i].querySelectorAll('input');
+    var desc=inp[0]?inp[0].value.trim():'',hsn=inp[1]?inp[1].value:'',qty=inp[2]?inp[2].value:'',rate=inp[3]?inp[3].value:'';
+    var ae=rs[i].querySelector('[id^="ia"]');var amt=ae?ae.textContent:'';
+    var hasData=desc!=='';
+    if(hasData)sno++;
+    var tr2=document.createElement('tr');
+    tr2.innerHTML='<td class="tc">'+(hasData?sno:'')+'</td>'
+      +'<td>'+esc(desc)+'</td>'
+      +'<td class="tc">'+(hasData?esc(hsn):'')+'</td>'
+      +'<td class="tc">'+(hasData?qty:'')+'</td>'
+      +'<td class="tr">'+(hasData&&rate?parseFloat(rate).toFixed(2):'')+'</td>'
+      +'<td class="tr">'+(hasData&&amt&&amt!='0.00'?amt:'')+'</td>';
+    pg.appendChild(tr2);
+  }
+  /* fill blank rows to equal-height pad A4 */
+  var TOTAL_ROWS=14;
+  for(var j=rs.length;j<TOTAL_ROWS;j++){
+    var tr3=document.createElement('tr');
+    tr3.innerHTML='<td></td><td>&nbsp;</td><td></td><td></td><td></td><td></td>';
+    pg.appendChild(tr3);
+  }
+  var sub=gn('i-dsub'),tot=gn('i-dtot');
+  var cp=pf('i-cgst'),sp=pf('i-sgst'),ip=pf('i-igst');
+  sv('pi-sub','Rs.'+sub.toFixed(2));
+  sv('pi-cpct',cp);sv('pi-spct',sp);sv('pi-ipct',ip);
+  sv('pi-cgst','Rs.'+(sub*cp/100).toFixed(2));
+  sv('pi-sgst','Rs.'+(sub*sp/100).toFixed(2));
+  sv('pi-igst','Rs.'+(sub*ip/100).toFixed(2));
+  sv('pi-tot','Rs.'+tot.toFixed(2));sv('pi-wrd',t2w(tot));
+}
+
+/* ── BUILD QUOTATION ── */
+function buildQuotation(){
+  sv('pq-no',fv('q-no'));sv('pq-date',fd(fv('q-date')));
+  sv('pq-state',fv('q-state'));sv('pq-stc',fv('q-stc'));
+  sv('pq-name',fv('q-name'));sv('pq-addr',fv('q-addr'));
+  sv('pq-ph',fv('q-ph'));sv('pq-gstin',fv('q-gstin'));
+  sv('pq-bk',fv('q-bk'));sv('pq-bb',fv('q-bb'));
+  var cp=pf('q-cgst'),sp=pf('q-sgst'),ip=pf('q-igst');
+  var pg=document.getElementById('pq-goods');pg.innerHTML='';
+  var rs=document.querySelectorAll('#q-goods tr');
+  var sno=0;
+  for(var i=0;i<rs.length;i++){
+    var inp=rs[i].querySelectorAll('input');
+    var desc=inp[0]?inp[0].value.trim():'',hsn=inp[1]?inp[1].value:'',uom=inp[2]?inp[2].value:'',qty=inp[3]?inp[3].value:'',rate=inp[4]?inp[4].value:'';
+    var ae=rs[i].querySelector('[id^="qa"]');var amt=ae?parseFloat(ae.textContent)||0:0;
+    var hasData=desc!=='';
+    if(hasData)sno++;
+    var ca=hasData?amt*cp/100:0,sa=hasData?amt*sp/100:0,ia=hasData?amt*ip/100:0,lt=amt+ca+sa+ia;
+    var tr2=document.createElement('tr');
+    tr2.innerHTML='<td class="tc">'+(hasData?sno:'')+'</td>'
+      +'<td>'+esc(desc)+'</td>'
+      +'<td class="tc">'+(hasData?esc(hsn):'')+'</td>'
+      +'<td class="tc">'+(hasData?qty:'')+'</td>'
+      +'<td class="tc">'+(hasData?esc(uom):'')+'</td>'
+      +'<td class="tr">'+(hasData&&rate?parseFloat(rate).toFixed(2):'')+'</td>'
+      +'<td class="tr">'+(hasData&&amt?amt.toFixed(2):'')+'</td>'
+      +'<td class="tc">'+(hasData&&cp?cp+'%':'')+'</td><td class="tr">'+(hasData&&ca?ca.toFixed(2):'')+'</td>'
+      +'<td class="tc">'+(hasData&&sp?sp+'%':'')+'</td><td class="tr">'+(hasData&&sa?sa.toFixed(2):'')+'</td>'
+      +'<td class="tc">'+(hasData&&ip?ip+'%':'')+'</td><td class="tr">'+(hasData&&ia?ia.toFixed(2):'')+'</td>'
+      +'<td class="tr">'+(hasData&&lt?lt.toFixed(2):'')+'</td>';
+    pg.appendChild(tr2);
+  }
+  var TOTAL_ROWS=9;
+  for(var j=rs.length;j<TOTAL_ROWS;j++){
+    var tr3=document.createElement('tr');
+    tr3.innerHTML='<td></td><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>';
+    pg.appendChild(tr3);
+  }
+  var sub=gn('q-dsub'),tot=gn('q-dtot');
+  var ca=sub*cp/100,sa=sub*sp/100,ia=sub*ip/100;
+  var rnd=Math.round(tot),ro=rnd-tot;
+  sv('pq-scol','Rs.'+sub.toFixed(2));
+  sv('pq-crrc',cp?cp+'%':'');sv('pq-camc',ca?ca.toFixed(2):'');
+  sv('pq-srrc',sp?sp+'%':'');sv('pq-samc',sa?sa.toFixed(2):'');
+  sv('pq-irrc',ip?ip+'%':'');sv('pq-iamc',ia?ia.toFixed(2):'');
+  sv('pq-tcol','Rs.'+rnd.toFixed(2));
+  sv('pq-sub','Rs.'+sub.toFixed(2));
+  sv('pq-cgst','Rs.'+ca.toFixed(2));sv('pq-sgst','Rs.'+sa.toFixed(2));sv('pq-igst','Rs.'+ia.toFixed(2));
+  sv('pq-rnd',ro.toFixed(2));sv('pq-tot','Rs.'+rnd.toFixed(2));
+  sv('pq-wrd',t2w(rnd));
+}
+
+/* ── DIRECT PDF DOWNLOAD using html2canvas + jsPDF ── */
+async function downloadPDF(){
+  var btn=document.getElementById('btn-dl');
+  var status=document.getElementById('dl-status');
+  btn.disabled=true;btn.textContent='⏳ Generating…';
+  status.style.display='inline';
+
+  try{
+    var isInv=(curDoc==='invoice');
+    var el=document.getElementById(isInv?'doc-invoice':'doc-quotation');
+
+    /* A4 dimensions in mm */
+    var pdfW=isInv?210:297;
+    var pdfH=isInv?297:210;
+    var orient=isInv?'portrait':'landscape';
+
+    /* capture at 2× scale for sharp text */
+    var canvas=await html2canvas(el,{
+      scale:2,
+      useCORS:true,
+      backgroundColor:'#ffffff',
+      logging:false
+    });
+
+    var imgData=canvas.toDataURL('image/jpeg',0.95);
+    var {jsPDF}=window.jspdf;
+    var doc=new jsPDF({orientation:orient,unit:'mm',format:'a4'});
+
+    /* fit image to full A4 page */
+    doc.addImage(imgData,'JPEG',0,0,pdfW,pdfH);
+
+    var filename=(isInv?'Invoice_':'Quotation_')+(fv(isInv?'i-no':'q-no')||'GTW')+'_'+new Date().toLocaleDateString('en-IN').replace(/\//g,'-')+'.pdf';
+    doc.save(filename);
+  }catch(err){
+    alert('PDF generation failed: '+err.message);
+    console.error(err);
+  }finally{
+    btn.disabled=false;
+    btn.textContent='⬇ Download PDF';
+    status.style.display='none';
+  }
+}
+
+/* ── CLEAR ── */
+function clearForm(p){
+  if(!confirm('Clear all fields?'))return;
+  var wrap=document.getElementById(p==='i'?'inv-form':'quot-form');
+  wrap.querySelectorAll('input[type=text],input[type=number],textarea').forEach(function(el){
+    if(el.id==='q-state')el.value='Andhra Pradesh';
+    else if(el.id==='q-stc')el.value='37';
+    else el.value='';
+  });
+  document.getElementById(p+'-goods').innerHTML='';
+  if(p==='i'){rcI=0;initRows('i',5);}else{rcQ=0;initRows('q',5);}
+  [p+'-cgst',p+'-sgst',p+'-igst'].forEach(function(id){var e=document.getElementById(id);if(e)e.value=0;});
+  recalc(p);
+}
+
+window.onload=function(){
+  var t=new Date();
+  var d=document.getElementById('i-date');if(d)d.valueAsDate=t;
+  var d2=document.getElementById('q-date');if(d2)d2.valueAsDate=t;
+};
+</script>
+</body>
+</html>
